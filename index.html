@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NEON SNAKE // Synthwave Arcade</title>
+    <!-- Google Fonts for futuristic neon typography -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <!-- Scanline overlays for CRT arcade screen retro feel -->
+    <div class="crt-overlay"></div>
+    <div class="scanlines"></div>
+
+    <div class="app-container">
+        <!-- Header HUD -->
+        <header class="game-header">
+            <h1 class="logo">NEON <span class="logo-accent">SNAKE</span></h1>
+            <div class="hud">
+                <div class="hud-item">
+                    <span class="hud-label">SCORE</span>
+                    <span id="score-val" class="hud-value glowing-text-blue">0000</span>
+                </div>
+                <div class="hud-item">
+                    <span class="hud-label">MULTIPLIER</span>
+                    <span id="multiplier-val" class="hud-value glowing-text-pink">x1.0</span>
+                </div>
+                <div class="hud-item">
+                    <span class="hud-label">HI-SCORE</span>
+                    <span id="hi-score-val" class="hud-value glowing-text-green">0000</span>
+                </div>
+            </div>
+        </header>
+
+        <!-- Main Workspace -->
+        <div class="game-layout">
+            <!-- Left Panel: Rules and items info -->
+            <aside class="sidebar-panel left-panel">
+                <h2>ITEMS</h2>
+                <div class="item-legend">
+                    <div class="legend-row">
+                        <div class="legend-icon apple"></div>
+                        <div class="legend-desc">
+                            <h3>Neon Apple</h3>
+                            <p>Classic food. Grows snake and adds score.</p>
+                        </div>
+                    </div>
+                    <div class="legend-row">
+                        <div class="legend-icon star"></div>
+                        <div class="legend-desc">
+                            <h3>Gold Star</h3>
+                            <p>Rare. Bonus multiplier and slows speed.</p>
+                        </div>
+                    </div>
+                    <div class="legend-row">
+                        <div class="legend-icon shield"></div>
+                        <div class="legend-desc">
+                            <h3>Shield Battery</h3>
+                            <p>Rare. Protects once from crashing.</p>
+                        </div>
+                    </div>
+                    <div class="legend-row">
+                        <div class="legend-icon boost"></div>
+                        <div class="legend-desc">
+                            <h3>Speed Boost</h3>
+                            <p>Increases speed. Double points active.</p>
+                        </div>
+                    </div>
+                </div>
+            </aside>
+
+            <!-- Center Panel: The Game Screen -->
+            <main class="game-main">
+                <!-- Status Indicators -->
+                <div class="active-powerups">
+                    <div id="shield-indicator" class="status-indicator shield-status hidden">
+                        <span class="indicator-icon">🛡️</span> SHIELD ACTIVE
+                    </div>
+                    <div id="boost-indicator" class="status-indicator boost-status hidden">
+                        <span class="indicator-icon">⚡</span> SPEED BOOST (2x POINTS)
+                    </div>
+                </div>
+
+                <div class="canvas-container">
+                    <canvas id="game-canvas" width="600" height="600"></canvas>
+
+                    <!-- Main Menu Overlay -->
+                    <div id="menu-overlay" class="overlay">
+                        <div class="overlay-card glass-panel">
+                            <h2 class="glowing-text-pink">SELECT MODE & START</h2>
+                            
+                            <div class="settings-group">
+                                <h3>GAME MODE</h3>
+                                <div class="mode-buttons">
+                                    <button class="btn mode-btn active" data-mode="classic">
+                                        <span class="mode-title">CLASSIC</span>
+                                        <span class="mode-info">Die on wall collision</span>
+                                    </button>
+                                    <button class="btn mode-btn" data-mode="portal">
+                                        <span class="mode-title">PORTAL</span>
+                                        <span class="mode-info">Wrap around screens</span>
+                                    </button>
+                                    <button class="btn mode-btn" data-mode="obstacles">
+                                        <span class="mode-title">OBSTACLES</span>
+                                        <span class="mode-info">Random wall barriers</span>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div class="settings-group">
+                                <h3>DIFFICULTY / SPEED</h3>
+                                <div class="difficulty-buttons">
+                                    <button class="btn diff-btn" data-speed="120">SLOW</button>
+                                    <button class="btn diff-btn active" data-speed="80">NORMAL</button>
+                                    <button class="btn diff-btn" data-speed="50">INSANE</button>
+                                </div>
+                            </div>
+
+                            <button id="start-btn" class="btn btn-primary start-game-btn">INITIALIZE CORE</button>
+                        </div>
+                    </div>
+
+                    <!-- Pause Overlay -->
+                    <div id="pause-overlay" class="overlay hidden">
+                        <div class="overlay-card glass-panel text-center">
+                            <h2 class="glowing-text-blue blink">PAUSED</h2>
+                            <p>Press <kbd>Space</kbd> or click button to resume</p>
+                            <button id="resume-btn" class="btn btn-primary">RESUME SYSTEM</button>
+                        </div>
+                    </div>
+
+                    <!-- Game Over Overlay -->
+                    <div id="gameover-overlay" class="overlay hidden">
+                        <div class="overlay-card glass-panel">
+                            <h2 class="glowing-text-red">SYSTEM OVERLOAD</h2>
+                            <p class="subtitle">Snake Core Collided</p>
+                            
+                            <div class="stats-summary">
+                                <div class="stat-box">
+                                    <span class="stat-label">FINAL SCORE</span>
+                                    <span id="final-score-val" class="stat-value glowing-text-pink">0</span>
+                                </div>
+                                <div class="stat-box">
+                                    <span class="stat-label">APPLES EATEN</span>
+                                    <span id="stat-apples" class="stat-value">0</span>
+                                </div>
+                                <div class="stat-box">
+                                    <span class="stat-label">TIME PLAYED</span>
+                                    <span id="stat-time" class="stat-value">0s</span>
+                                </div>
+                            </div>
+
+                            <div id="new-high-score-form" class="high-score-form hidden">
+                                <h3 class="glowing-text-green">NEW HIGH SCORE!</h3>
+                                <div class="form-row">
+                                    <input type="text" id="player-name" placeholder="ENTER INITIALS" maxlength="8" autocomplete="off">
+                                    <button id="submit-score-btn" class="btn btn-accent">SUBMIT</button>
+                                </div>
+                            </div>
+
+                            <div class="gameover-actions">
+                                <button id="restart-btn" class="btn btn-primary">RESTART GAME</button>
+                                <button id="main-menu-btn" class="btn">MAIN MENU</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </main>
+
+            <!-- Right Panel: Leaderboard & Audio settings -->
+            <aside class="sidebar-panel right-panel">
+                <div class="audio-panel">
+                    <h2>SYSTEM CONTROLS</h2>
+                    <div class="control-row">
+                        <label for="volume-slider">SFX VOLUME</label>
+                        <input type="range" id="volume-slider" min="0" max="1" step="0.1" value="0.5">
+                    </div>
+                    <div class="control-row checkbox-row">
+                        <label for="shake-toggle">SCREEN SHAKE</label>
+                        <input type="checkbox" id="shake-toggle" checked>
+                    </div>
+                </div>
+
+                <div class="leaderboard-panel">
+                    <h2>TOP SCORES</h2>
+                    <ol id="leaderboard-list">
+                        <li><span class="rank-name">ZEE</span><span class="rank-score">0500</span></li>
+                        <li><span class="rank-name">NEO</span><span class="rank-score">0400</span></li>
+                        <li><span class="rank-name">TRN</span><span class="rank-score">0300</span></li>
+                        <li><span class="rank-name">CYB</span><span class="rank-score">0200</span></li>
+                        <li><span class="rank-name">ARC</span><span class="rank-score">0100</span></li>
+                    </ol>
+                </div>
+            </aside>
+        </div>
+
+        <!-- Virtual Joystick/Controls for Mobile Devices -->
+        <div class="mobile-controls">
+            <button class="ctrl-btn up" id="ctrl-up">▲</button>
+            <div class="ctrl-row-mid">
+                <button class="ctrl-btn left" id="ctrl-left">◀</button>
+                <button class="ctrl-btn pause" id="ctrl-pause">⏸</button>
+                <button class="ctrl-btn right" id="ctrl-right">▶</button>
+            </div>
+            <button class="ctrl-btn down" id="ctrl-down">▼</button>
+        </div>
+
+        <!-- Footer instructions -->
+        <footer class="game-footer">
+            <p>CONTROLS: Use <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or <kbd>Arrow Keys</kbd> to steer. Press <kbd>Space</kbd> to Pause.</p>
+        </footer>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
